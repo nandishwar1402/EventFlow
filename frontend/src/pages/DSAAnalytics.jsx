@@ -1,5 +1,6 @@
 
 import React, { useCallback, useEffect, useState } from "react";
+
 import {
   CalendarDays,
   Users,
@@ -36,7 +37,9 @@ import {
 import api from "../services/api";
 import "./DSAAnalytics.css";
 
-const API_URL = "http://localhost:5000/api/dsa/analytics";
+// ==================================
+// ALGORITHM INFORMATION
+// ==================================
 
 const algorithmInfo = [
   {
@@ -46,7 +49,7 @@ const algorithmInfo = [
     description:
       "Uses a JavaScript Map to store events using their unique IDs. This enables fast event lookup.",
     icon: Hash,
-    color: "champagne",
+    color: "purple",
   },
   {
     name: "Sliding Window",
@@ -55,7 +58,7 @@ const algorithmInfo = [
     description:
       "Examines consecutive booking days to identify the maximum number of bookings within a fixed three-day window.",
     icon: Clock,
-    color: "sage",
+    color: "purple",
   },
   {
     name: "Two Pointers",
@@ -82,7 +85,7 @@ const algorithmInfo = [
     description:
       "Maintains a linked list of recently created events, placing newer events at the beginning.",
     icon: GitBranch,
-    color: "sage",
+    color: "purple",
   },
   {
     name: "Stack",
@@ -91,7 +94,7 @@ const algorithmInfo = [
     description:
       "Uses Last In, First Out ordering to reverse the event sequence.",
     icon: Layers,
-    color: "champagne",
+    color: "blue",
   },
   {
     name: "Monotonic Stack & Queue",
@@ -100,7 +103,7 @@ const algorithmInfo = [
     description:
       "Finds the next higher-attendance event in the input sequence and processes confirmed bookings in FIFO order.",
     icon: Network,
-    color: "blue",
+    color: "purple",
   },
   {
     name: "Binary Tree",
@@ -109,7 +112,7 @@ const algorithmInfo = [
     description:
       "Builds a binary tree containing EventFlow's event category labels and traverses it level by level.",
     icon: Binary,
-    color: "purple",
+    color: "blue",
   },
   {
     name: "Binary Search Tree",
@@ -118,7 +121,7 @@ const algorithmInfo = [
     description:
       "Organizes events by attendee count and returns them in sorted order through inorder traversal.",
     icon: GitBranch,
-    color: "sage",
+    color: "purple",
   },
   {
     name: "AVL Tree",
@@ -127,7 +130,7 @@ const algorithmInfo = [
     description:
       "Uses height-balanced binary search tree rotations to maintain a balanced event index.",
     icon: Boxes,
-    color: "champagne",
+    color: "blue",
   },
   {
     name: "Heap",
@@ -136,15 +139,20 @@ const algorithmInfo = [
     description:
       "Uses a max heap to retrieve the most popular events based on attendee counts.",
     icon: BarChart3,
-    color: "blue",
+    color: "purple",
   },
 ];
+
+// ==================================
+// STAT CARD
+// ==================================
 
 function StatCard({ title, value, subtitle, icon: Icon }) {
   return (
     <div className="dsa-stat-card">
       <div className="dsa-stat-top">
         <span>{title}</span>
+
         <div className="dsa-stat-icon">
           <Icon size={19} />
         </div>
@@ -156,6 +164,10 @@ function StatCard({ title, value, subtitle, icon: Icon }) {
   );
 }
 
+// ==================================
+// SECTION HEADING
+// ==================================
+
 function SectionHeading({ eyebrow, title, description }) {
   return (
     <div className="dsa-section-heading">
@@ -165,6 +177,10 @@ function SectionHeading({ eyebrow, title, description }) {
     </div>
   );
 }
+
+// ==================================
+// ALGORITHM CARD
+// ==================================
 
 function AlgorithmCard({ algorithm, result }) {
   const Icon = algorithm.icon;
@@ -200,27 +216,29 @@ function AlgorithmCard({ algorithm, result }) {
   );
 }
 
+// ==================================
+// MAIN DSA ANALYTICS COMPONENT
+// ==================================
+
 export default function DSAAnalytics() {
   const [analytics, setAnalytics] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [lastUpdated, setLastUpdated] = useState(null);
 
+  // ==================================
+  // FETCH AUTHENTICATED ANALYTICS
+  // ==================================
+
   const fetchAnalytics = useCallback(async () => {
     try {
       setLoading(true);
       setError("");
 
-      const response = await fetch(API_URL, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
+      // api.js automatically attaches the login token.
+      const result = await api.getDSAAnalytics();
 
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
+      if (!result.success) {
         throw new Error(
           result.message || "Unable to load analytics."
         );
@@ -228,6 +246,7 @@ export default function DSAAnalytics() {
 
       setAnalytics(result);
       setLastUpdated(new Date());
+
     } catch (err) {
       console.error("DSA analytics error:", err);
 
@@ -240,9 +259,17 @@ export default function DSAAnalytics() {
     }
   }, []);
 
+  // ==================================
+  // INITIAL LOAD
+  // ==================================
+
   useEffect(() => {
     fetchAnalytics();
   }, [fetchAnalytics]);
+
+  // ==================================
+  // DERIVED DATA
+  // ==================================
 
   const summary = analytics?.summary;
   const algorithms = analytics?.algorithms;
@@ -275,21 +302,35 @@ export default function DSAAnalytics() {
     algorithms?.heap,
   ];
 
+  // ==================================
+  // LOADING STATE
+  // ==================================
+
   if (loading && !analytics) {
     return (
       <div className="dsa-loading">
         <div className="dsa-loader" />
+
         <h2>Preparing your analytics</h2>
-        <p>Connecting to the EventFlow data engine...</p>
+
+        <p>
+          Connecting to the EventFlow data engine...
+        </p>
       </div>
     );
   }
+
+  // ==================================
+  // ERROR STATE
+  // ==================================
 
   if (error && !analytics) {
     return (
       <div className="dsa-error">
         <AlertCircle size={35} />
+
         <h2>Analytics unavailable</h2>
+
         <p>{error}</p>
 
         <button onClick={fetchAnalytics}>
@@ -300,12 +341,20 @@ export default function DSAAnalytics() {
     );
   }
 
+  // ==================================
+  // INVALID RESPONSE
+  // ==================================
+
   if (!analytics || !summary || !algorithms) {
     return (
       <div className="dsa-error">
         <AlertCircle size={35} />
+
         <h2>Invalid analytics response</h2>
-        <p>The server returned incomplete analytics data.</p>
+
+        <p>
+          The server returned incomplete analytics data.
+        </p>
 
         <button onClick={fetchAnalytics}>
           <RefreshCw size={16} />
@@ -314,6 +363,10 @@ export default function DSAAnalytics() {
       </div>
     );
   }
+
+  // ==================================
+  // DASHBOARD
+  // ==================================
 
   return (
     <div className="dsa-dashboard">
@@ -351,9 +404,12 @@ export default function DSAAnalytics() {
             size={16}
             className={loading ? "dsa-spinning" : ""}
           />
+
           {loading ? "Refreshing..." : "Refresh Data"}
         </button>
       </section>
+
+      {/* INLINE ERROR */}
 
       {error && (
         <div className="dsa-inline-error">
@@ -404,6 +460,9 @@ export default function DSAAnalytics() {
         />
 
         <div className="dsa-charts-grid">
+
+          {/* DAILY BOOKINGS */}
+
           <div className="dsa-chart-card">
             <div className="dsa-chart-heading">
               <div>
@@ -427,12 +486,13 @@ export default function DSAAnalytics() {
                     >
                       <stop
                         offset="0%"
-                        stopColor="#d0b58a"
+                        stopColor="#c5a8f5"
                         stopOpacity={0.35}
                       />
+
                       <stop
                         offset="95%"
-                        stopColor="#d0b58a"
+                        stopColor="#c5a8f5"
                         stopOpacity={0}
                       />
                     </linearGradient>
@@ -440,37 +500,37 @@ export default function DSAAnalytics() {
 
                   <CartesianGrid
                     strokeDasharray="3 3"
-                    stroke="#34352f"
+                    stroke="rgba(255,255,255,0.08)"
                     vertical={false}
                   />
 
                   <XAxis
                     dataKey="day"
-                    stroke="#92938a"
+                    stroke="#96929f"
                     tickLine={false}
                     axisLine={false}
                   />
 
                   <YAxis
                     allowDecimals={false}
-                    stroke="#92938a"
+                    stroke="#96929f"
                     tickLine={false}
                     axisLine={false}
                   />
 
                   <Tooltip
                     contentStyle={{
-                      background: "#1b1c18",
-                      border: "1px solid #46463c",
+                      background: "#191922",
+                      border: "1px solid rgba(255,255,255,0.12)",
                       borderRadius: "10px",
-                      color: "#fff",
+                      color: "#f4f1f8",
                     }}
                   />
 
                   <Area
                     type="monotone"
                     dataKey="bookings"
-                    stroke="#d0b58a"
+                    stroke="#c5a8f5"
                     strokeWidth={2.5}
                     fill="url(#bookingGradient)"
                   />
@@ -486,6 +546,8 @@ export default function DSAAnalytics() {
               </strong>
             </p>
           </div>
+
+          {/* POPULAR EVENTS */}
 
           <div className="dsa-chart-card">
             <div className="dsa-chart-heading">
@@ -510,14 +572,14 @@ export default function DSAAnalytics() {
                   >
                     <CartesianGrid
                       strokeDasharray="3 3"
-                      stroke="#34352f"
+                      stroke="rgba(255,255,255,0.08)"
                       horizontal={false}
                     />
 
                     <XAxis
                       type="number"
                       allowDecimals={false}
-                      stroke="#92938a"
+                      stroke="#96929f"
                       tickLine={false}
                       axisLine={false}
                     />
@@ -526,23 +588,23 @@ export default function DSAAnalytics() {
                       type="category"
                       dataKey="title"
                       width={115}
-                      stroke="#92938a"
+                      stroke="#96929f"
                       tickLine={false}
                       axisLine={false}
                     />
 
                     <Tooltip
                       contentStyle={{
-                        background: "#1b1c18",
-                        border: "1px solid #46463c",
+                        background: "#191922",
+                        border: "1px solid rgba(255,255,255,0.12)",
                         borderRadius: "10px",
-                        color: "#fff",
+                        color: "#f4f1f8",
                       }}
                     />
 
                     <Bar
                       dataKey="attendees"
-                      fill="#a2aa91"
+                      fill="#c5a8f5"
                       radius={[0, 6, 6, 0]}
                     />
                   </BarChart>
@@ -635,6 +697,7 @@ export default function DSAAnalytics() {
 
         <div>
           <h3>MongoDB connection</h3>
+
           <p>
             Analytics generated from your EventFlow backend.
           </p>
@@ -645,6 +708,8 @@ export default function DSAAnalytics() {
           Connected
         </div>
       </section>
+
+      {/* LAST UPDATED */}
 
       <div className="dsa-last-updated">
         Last updated:{" "}

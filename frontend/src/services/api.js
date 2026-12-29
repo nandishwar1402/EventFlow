@@ -1,5 +1,6 @@
 
-const API_BASE_URL = "http://localhost:5000/api";
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 const api = {
   // Common API request handler
@@ -127,6 +128,11 @@ const api = {
     return this.request(`/registrations/${registrationId}/cancel`, {
       method: "PATCH",
     });
+  },
+
+  // DSA Analytics
+  getDSAAnalytics() {
+    return this.request("/dsa/analytics");
   },
 };
 
