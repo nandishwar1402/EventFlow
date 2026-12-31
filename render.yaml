@@ -11,13 +11,3 @@ services:
         sync: false
       - key: JWT_SECRET
         sync: false
-
-  - type: web
-    name: eventflow
-    runtime: static
-    rootDir: frontend
-    buildCommand: npm ci && npm run build
-    staticPublishPath: dist
-    envVars:
-      - key: VITE_API_URL
-        value: https://eventflow-isfc.onrender.com/api
