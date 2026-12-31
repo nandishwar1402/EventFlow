@@ -83,7 +83,7 @@ class EventCategoryTree {
       )
     );
   }
-}
+}   
 
 module.exports = {
   TreeNode,

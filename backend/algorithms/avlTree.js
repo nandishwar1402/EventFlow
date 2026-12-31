@@ -1,159 +1,95 @@
+
 class AVLNode {
   constructor(event) {
     this.event = event;
-    this.left = null;
-    this.right = null;
+    this.left = this.right = null;
     this.height = 1;
   }
 }
 
 class EventAVLTree {
-  getHeight(node) {
-    return node ? node.height : 0;
+  h(n) { return n ? n.height : 0; }
+
+  getHeight(n) { return this.h(n); }
+
+  balance(n) {
+    return this.h(n.left) - this.h(n.right);
   }
 
-  getBalance(node) {
-    if (!node) return 0;
+  getBalance(n) { return this.balance(n); }
 
-    return (
-      this.getHeight(node.left) -
-      this.getHeight(node.right)
-    );
+  update(n) {
+    n.height = 1 + Math.max(this.h(n.left), this.h(n.right));
   }
 
-  updateHeight(node) {
-    node.height =
-      1 +
-      Math.max(
-        this.getHeight(node.left),
-        this.getHeight(node.right)
-      );
-  }
+  updateHeight(n) { this.update(n); }
 
-  // Right rotation
   rightRotate(y) {
     const x = y.left;
-    const temp = x.right;
-
+    y.left = x.right;
     x.right = y;
-    y.left = temp;
-
-    this.updateHeight(y);
-    this.updateHeight(x);
-
+    this.update(y);
+    this.update(x);
     return x;
   }
 
-  // Left rotation
   leftRotate(x) {
     const y = x.right;
-    const temp = y.left;
-
+    x.right = y.left;
     y.left = x;
-    x.right = temp;
-
-    this.updateHeight(x);
-    this.updateHeight(y);
-
+    this.update(x);
+    this.update(y);
     return y;
   }
 
-  // Insert event
-  insert(node, event) {
-    if (!node) {
-      return new AVLNode(event);
+  insert(n, e) {
+    if (!n) return new AVLNode(e);
+
+    const a = e.attendees, b = n.event.attendees;
+    const id = String(e._id), old = String(n.event._id);
+
+    if (a < b || (a === b && id < old))
+      n.left = this.insert(n.left, e);
+    else if (a > b || (a === b && id > old))
+      n.right = this.insert(n.right, e);
+    else {
+      n.event = e;
+      return n;
     }
 
-    if (event.attendees < node.event.attendees) {
-      node.left = this.insert(node.left, event);
-    } else if (event.attendees > node.event.attendees) {
-      node.right = this.insert(node.right, event);
-    } else {
-      // Use event ID as a tie-breaker.
-      const newId = String(event._id);
-      const currentId = String(node.event._id);
+    this.update(n);
+    const bf = this.balance(n);
 
-      if (newId < currentId) {
-        node.left = this.insert(node.left, event);
-      } else if (newId > currentId) {
-        node.right = this.insert(node.right, event);
-      } else {
-        node.event = event;
-        return node;
-      }
+    if (bf > 1) {
+      if (this.balance(n.left) < 0)
+        n.left = this.leftRotate(n.left);
+      return this.rightRotate(n);
     }
 
-    this.updateHeight(node);
-
-    const balance = this.getBalance(node);
-
-    // Left Left
-    if (balance > 1 &&
-        event.attendees < node.left.event.attendees) {
-      return this.rightRotate(node);
+    if (bf < -1) {
+      if (this.balance(n.right) > 0)
+        n.right = this.rightRotate(n.right);
+      return this.leftRotate(n);
     }
 
-    // Right Right
-    if (balance < -1 &&
-        event.attendees > node.right.event.attendees) {
-      return this.leftRotate(node);
-    }
-
-    // Left Right
-    if (balance > 1 &&
-        event.attendees > node.left.event.attendees) {
-      node.left = this.leftRotate(node.left);
-      return this.rightRotate(node);
-    }
-
-    // Right Left
-    if (balance < -1 &&
-        event.attendees < node.right.event.attendees) {
-      node.right = this.rightRotate(node.right);
-      return this.leftRotate(node);
-    }
-
-    return node;
+    return n;
   }
 
-  // Search by attendee count and event ID
-  search(node, attendees, eventId) {
-    if (!node) return null;
-
-    const currentAttendees = node.event.attendees;
-    const currentId = String(node.event._id);
-    const targetId = String(eventId);
-
-    if (
-      currentAttendees === attendees &&
-      currentId === targetId
-    ) {
-      return node.event;
-    }
-
-    if (
-      attendees < currentAttendees ||
-      (attendees === currentAttendees && targetId < currentId)
-    ) {
-      return this.search(node.left, attendees, eventId);
-    }
-
-    return this.search(node.right, attendees, eventId);
+  search(n, a, id) {
+    if (!n) return null;
+    const b = n.event.attendees, key = String(n.event._id);
+    if (a === b && String(id) === key) return n.event;
+    return (a < b || (a === b && String(id) < key))
+      ? this.search(n.left, a, id)
+      : this.search(n.right, a, id);
   }
 
-  // In-order traversal
-  inOrder(node, result = []) {
-    if (!node) return result;
-
-    this.inOrder(node.left, result);
-    result.push(node.event);
-    this.inOrder(node.right, result);
-
-    return result;
+  inOrder(n, result = []) {
+    if (!n) return result;
+    this.inOrder(n.left, result);
+    result.push(n.event);
+    return this.inOrder(n.right, result);
   }
 }
 
-module.exports = {
-  AVLNode,
-  EventAVLTree,
-};
+module.exports = { AVLNode, EventAVLTree };

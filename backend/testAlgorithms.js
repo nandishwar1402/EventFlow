@@ -121,6 +121,8 @@ assert.strictEqual(
   avl.search(root, 80, "E4").title,
   "AI Conference"
 );
+assert.strictEqual(avl.getHeight(root), 3);
+assert.ok(Math.abs(avl.getBalance(root)) <= 1);
 console.log("9. AVL Tree: PASSED");
 
 // 10. Max Heap

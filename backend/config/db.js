@@ -1,6 +1,10 @@
 
 
 const mongoose = require("mongoose");
+const dns = require("node:dns");
+
+// Use public resolvers when the local DNS resolver cannot answer MongoDB SRV lookups.
+dns.setServers(["1.1.1.1", "8.8.8.8"]);
 
 const connectDB = async () => {
   try {
